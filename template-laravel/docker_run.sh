@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# -------------------------------------------------------------------
+# docker_run.sh — Entrypoint script for LBAW Laravel + Nginx container
+#
+# This script builds Laravel's caches from the configuration in the
+# image, gives the web server write access to the runtime folders,
+# and starts both PHP-FPM (background) and Nginx (foreground).
+# -------------------------------------------------------------------
+set -euo pipefail
+
+cd /var/www
+
+# Build Laravel's caches for production
+# "optimize" runs config:cache, route:cache, event:cache and view:cache.
+# Each of these deletes its old cache before building a new one, so a
+# cache compiled from a local .env is never used.
+# Configuration changes only take effect when the container restarts.
+php artisan storage:link
+php artisan optimize
+
+# Give the web server ownership of the runtime folders
+# The artisan commands above run as root, but PHP-FPM runs as www-data
+# and needs to write to storage (logs, sessions, cache).
+chown -R www-data:www-data storage bootstrap/cache
+
+# Start PHP-FPM in background
+php-fpm -D
+su -s /bin/bash www-data -c "php artisan schedule:work" &
+
+# Start nginx in foreground (keeps container alive)
+exec nginx -g "daemon off;"

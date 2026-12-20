@@ -1,0 +1,2342 @@
+openapi: 3.0.0
+
+info:
+  version: '2.0'
+  title: 'GoingOnce Web API'
+  description: 'Web Resources Specification (A7) for the GoingOnce online auction platform, covering the resources of the final product (PA).'
+
+servers:
+  - url: http://lbaw2663.fe.up.pt
+    description: Production server
+
+externalDocs:
+  description: Find more info here.
+  url: https://gitlab.up.pt/lbaw/lbaw2627/lbaw2663/-/wikis/eap
+
+tags:
+  - name: 'M01: Authentication and Individual Profile'
+  - name: 'M02: Auctions'
+  - name: 'M03: Bids'
+  - name: 'M04: Search'
+  - name: 'M05: User Administration'
+  - name: 'M06: Static Pages'
+  - name: 'M07: Notifications'
+  - name: 'M08: Credit, Watchlist and Escrow'
+  - name: 'M09: Ratings, Questions and Reports'
+  - name: 'M10: Moderation and Categories'
+
+paths:
+
+  # ---------------------------------------------------------------
+  # M01: Authentication and Individual Profile
+  # ---------------------------------------------------------------
+
+  /login:
+    get:
+      operationId: R101
+      summary: 'R101: Login Form'
+      description: 'Provide the login form. Access: VIS'
+      tags:
+        - 'M01: Authentication and Individual Profile'
+      responses:
+        '200':
+          description: 'Ok. Show the Login UI (UI06).'
+    post:
+      operationId: R102
+      summary: 'R102: Login Action'
+      description: 'Process the login form submission. Access: VIS'
+      tags:
+        - 'M01: Authentication and Individual Profile'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+              required:
+                - email
+                - password
+      responses:
+        '302':
+          description: 'Redirect after processing the login credentials.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Successful authentication. Redirect to the home page (administrators are redirected to the admin dashboard).'
+                  value: '/'
+                302Error:
+                  description: 'Failed authentication. Redirect to the login form with an error message.'
+                  value: '/login'
+
+  /logout:
+    post:
+      operationId: R103
+      summary: 'R103: Logout Action'
+      description: 'Log out the current authenticated user. Access: USR, ADM'
+      tags:
+        - 'M01: Authentication and Individual Profile'
+      responses:
+        '302':
+          description: 'Redirect after processing the logout.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Successful logout. Redirect to the login form.'
+                  value: '/login'
+                302Failure:
+                  description: 'Failed logout: no user or administrator is authenticated. Redirect to the login form.'
+                  value: '/login'
+
+  /register:
+    get:
+      operationId: R104
+      summary: 'R104: Register Form'
+      description: 'Provide the new user registration form. Access: VIS'
+      tags:
+        - 'M01: Authentication and Individual Profile'
+      responses:
+        '200':
+          description: 'Ok. Show the Sign-Up UI (UI07).'
+    post:
+      operationId: R105
+      summary: 'R105: Register Action'
+      description: 'Process the new user registration form submission. Access: VIS'
+      tags:
+        - 'M01: Authentication and Individual Profile'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                password_confirmation:
+                  type: string
+                  format: password
+              required:
+                - name
+                - email
+                - password
+                - password_confirmation
+      responses:
+        '302':
+          description: 'Redirect after processing the new user information.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Successful registration. The user is authenticated and redirected to the home page.'
+                  value: '/'
+                302Failure:
+                  description: 'Failed registration (e.g., email already in use). Redirect to the register form with error messages.'
+                  value: '/register'
+
+  /users/{id}:
+    get:
+      operationId: R106
+      summary: 'R106: View User Profile'
+      description: 'Show the profile of a user: public information, active listings and ratings. On the own profile, the credit balance is also shown. Access: PUB'
+      tags:
+        - 'M01: Authentication and Individual Profile'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: 'Ok. Show the User Profile UI (UI09).'
+        '404':
+          description: 'Not found. The user does not exist or the account was deleted.'
+    put:
+      operationId: R108
+      summary: 'R108: Edit Profile Action'
+      description: 'Process the edit profile form submission. Sent as POST with the _method=PUT field. Access: OWN'
+      tags:
+        - 'M01: Authentication and Individual Profile'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                bio:
+                  type: string
+                profile_picture:
+                  type: string
+                  format: binary
+                password:
+                  type: string
+                  format: password
+                  description: 'New password. Leave empty to keep the current one.'
+                password_confirmation:
+                  type: string
+                  format: password
+              required:
+                - name
+                - email
+      responses:
+        '302':
+          description: 'Redirect after processing the profile changes.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Successful update. Redirect to the user profile with a success message.'
+                  value: '/users/{id}'
+                302Failure:
+                  description: 'Failed validation. Redirect to the edit profile form with error messages.'
+                  value: '/users/{id}/edit'
+        '403':
+          description: 'Forbidden. The authenticated user is not the owner of the profile.'
+
+    delete:
+      operationId: R115
+      summary: 'R115: Delete Own Account'
+      description: 'Delete the own account after confirming the password. The account is anonymized (is_deleted = true, BR09) and the user is logged out. Not possible while the user owns an active auction, holds the highest bid of an active auction or takes part in a held or disputed escrow (BR09). Sent as POST with the _method=DELETE field. Access: OWN'
+      tags:
+        - 'M01: Authentication and Individual Profile'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  format: password
+              required:
+                - password
+      responses:
+        '302':
+          description: 'Redirect after processing the deletion.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Account deleted. Redirect to the home page.'
+                  value: '/'
+                302Failure:
+                  description: 'Wrong password or BR09 prevents the deletion. Redirect to the edit profile form with an error message.'
+                  value: '/users/{id}/edit'
+        '403':
+          description: 'Forbidden. The authenticated user is not the owner of the profile.'
+
+  /users/{id}/edit:
+    get:
+      operationId: R107
+      summary: 'R107: Edit Profile Form'
+      description: 'Show the form to edit the own profile. Access: OWN'
+      tags:
+        - 'M01: Authentication and Individual Profile'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: 'Ok. Show the Edit Profile UI (UI10).'
+        '302':
+          description: 'Redirect if the user is not authenticated.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Failure:
+                  description: 'Not authenticated. Redirect to the login form.'
+                  value: '/login'
+        '403':
+          description: 'Forbidden. The authenticated user is not the owner of the profile.'
+
+  /forgot-password:
+    get:
+      operationId: R109
+      summary: 'R109: Password Recovery Form'
+      description: 'Show the form to ask for a password reset link. Access: VIS'
+      tags:
+        - 'M01: Authentication and Individual Profile'
+      responses:
+        '200':
+          description: 'Ok. Show the Password Recovery UI.'
+    post:
+      operationId: R110
+      summary: 'R110: Send Password Reset Link'
+      description: 'Send an email with a single-use link to reset the password. The token is stored in password_reset_tokens and expires after 60 minutes. The answer is the same whether the email exists or not. Access: VIS'
+      tags:
+        - 'M01: Authentication and Individual Profile'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+              required:
+                - email
+      responses:
+        '302':
+          description: 'Redirect after processing the request.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Redirect to the password recovery form with a message saying that an email was sent if the account exists.'
+                  value: '/forgot-password'
+
+  /reset-password/{token}:
+    get:
+      operationId: R111
+      summary: 'R111: Reset Password Form'
+      description: 'Show the form to choose a new password, reached from the link in the email. Access: VIS'
+      tags:
+        - 'M01: Authentication and Individual Profile'
+      parameters:
+        - in: path
+          name: token
+          schema:
+            type: string
+          required: true
+        - in: query
+          name: email
+          schema:
+            type: string
+            format: email
+          required: true
+      responses:
+        '200':
+          description: 'Ok. Show the Reset Password UI.'
+
+  /reset-password:
+    post:
+      operationId: R112
+      summary: 'R112: Reset Password Action'
+      description: 'Check the token and store the new password. Access: VIS'
+      tags:
+        - 'M01: Authentication and Individual Profile'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                password_confirmation:
+                  type: string
+                  format: password
+              required:
+                - token
+                - email
+                - password
+                - password_confirmation
+      responses:
+        '302':
+          description: 'Redirect after processing the new password.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Password changed. Redirect to the login form with a success message.'
+                  value: '/login'
+                302Failure:
+                  description: 'Invalid or expired token, or failed validation. Redirect back to the reset form with error messages.'
+                  value: '/reset-password/{token}'
+
+  /auth/google:
+    get:
+      operationId: R113
+      summary: 'R113: Google OAuth Redirect'
+      description: 'Redirect the browser to the Google consent page (Laravel Socialite). Access: VIS'
+      tags:
+        - 'M01: Authentication and Individual Profile'
+      responses:
+        '302':
+          description: 'Redirect to the Google authorization page.'
+
+  /auth/google/callback:
+    get:
+      operationId: R114
+      summary: 'R114: Google OAuth Callback'
+      description: 'Receive the answer from Google. If a user with that google_id exists, log in; if a user with the same email exists, link the google_id; otherwise create a new account. Access: VIS'
+      tags:
+        - 'M01: Authentication and Individual Profile'
+      parameters:
+        - in: query
+          name: code
+          description: 'Authorization code sent by Google.'
+          schema:
+            type: string
+          required: false
+      responses:
+        '302':
+          description: 'Redirect after processing the Google answer.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Successful authentication. Redirect to the home page.'
+                  value: '/'
+                302Failure:
+                  description: 'The user cancelled or Google returned an error. Redirect to the login form with an error message.'
+                  value: '/login'
+
+  # ---------------------------------------------------------------
+  # M02: Auctions
+  # ---------------------------------------------------------------
+
+  /:
+    get:
+      operationId: R201
+      summary: 'R201: View Home Page'
+      description: 'Show the home page with the auctions ending soon and the most recent active auctions. Access: PUB'
+      tags:
+        - 'M02: Auctions'
+      responses:
+        '200':
+          description: 'Ok. Show the Home Page UI (UI01).'
+
+  /auctions/create:
+    get:
+      operationId: R203
+      summary: 'R203: Create Auction Form'
+      description: 'Show the form to create a new auction. Access: ACT'
+      tags:
+        - 'M02: Auctions'
+      responses:
+        '200':
+          description: 'Ok. Show the Create / Edit Auction UI (UI05).'
+        '302':
+          description: 'Redirect if the user is not authenticated.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Failure:
+                  description: 'Not authenticated. Redirect to the login form.'
+                  value: '/login'
+        '403':
+          description: 'Forbidden. Administrators and blocked users cannot create auctions (BR11, BR12).'
+
+  /auctions:
+    post:
+      operationId: R204
+      summary: 'R204: Create Auction Action'
+      description: 'Process the new auction form submission. The auction, its images and its publication are stored in a single transaction (TRAN01). Access: ACT'
+      tags:
+        - 'M02: Auctions'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                id_category:
+                  type: integer
+                item_condition:
+                  type: string
+                  enum: ['New', 'Used']
+                starting_price:
+                  type: integer
+                  minimum: 1
+                min_increment:
+                  type: integer
+                  minimum: 1
+                  description: 'Minimum increment between bids. Defaults to 1.'
+                scheduled_end_date:
+                  type: string
+                  format: date-time
+                  description: 'Between 1 hour and 30 days after the start date (BR08).'
+                images:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  description: 'At least one image.'
+                publish:
+                  type: boolean
+                  description: 'True publishes the auction as Active; false keeps it as Draft. Defaults to true.'
+              required:
+                - title
+                - description
+                - id_category
+                - item_condition
+                - starting_price
+                - scheduled_end_date
+                - images
+      responses:
+        '302':
+          description: 'Redirect after processing the new auction.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Successful creation. Redirect to the new auction page.'
+                  value: '/auctions/{id}'
+                302Failure:
+                  description: 'Failed validation. Redirect to the create auction form with error messages.'
+                  value: '/auctions/create'
+        '403':
+          description: 'Forbidden. Administrators and blocked users cannot create auctions (BR11, BR12).'
+
+  /auctions/{id}:
+    get:
+      operationId: R202
+      summary: 'R202: View Auction Details'
+      description: 'Show the details of an auction: images, description, current price, end date, seller and bidding history (TRAN04). Access: PUB'
+      tags:
+        - 'M02: Auctions'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: 'Ok. Show the Auction Details UI (UI04).'
+        '403':
+          description: 'Forbidden. Draft auctions are only visible to their owner.'
+        '404':
+          description: 'Not found. The auction does not exist.'
+    put:
+      operationId: R206
+      summary: 'R206: Edit Auction Action'
+      description: 'Process the edit auction form submission. Only possible while the auction has no bids (BR07). Sent as POST with the _method=PUT field. Access: OWN'
+      tags:
+        - 'M02: Auctions'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                id_category:
+                  type: integer
+                item_condition:
+                  type: string
+                  enum: ['New', 'Used']
+                starting_price:
+                  type: integer
+                  minimum: 1
+                min_increment:
+                  type: integer
+                  minimum: 1
+                scheduled_end_date:
+                  type: string
+                  format: date-time
+                images:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  description: 'New images to add to the auction.'
+                remove_images:
+                  type: array
+                  items:
+                    type: integer
+                  description: 'Identifiers of the images to remove.'
+              required:
+                - title
+                - description
+                - id_category
+                - item_condition
+                - starting_price
+                - scheduled_end_date
+      responses:
+        '302':
+          description: 'Redirect after processing the auction changes.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Successful update. Redirect to the auction page with a success message.'
+                  value: '/auctions/{id}'
+                302Failure:
+                  description: 'Failed validation, or the auction already has bids. Redirect to the edit auction form with error messages.'
+                  value: '/auctions/{id}/edit'
+        '403':
+          description: 'Forbidden. The authenticated user is not the owner of the auction or is blocked (BR12).'
+    delete:
+      operationId: R207
+      summary: 'R207: Delete Auction Action'
+      description: 'Delete an auction. Only possible while the auction has no bids (BR06). Sent as POST with the _method=DELETE field. Access: OWN'
+      tags:
+        - 'M02: Auctions'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Redirect after processing the deletion.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Successful deletion. Redirect to the listings dashboard with a success message.'
+                  value: '/users/{id}/auctions'
+                302Failure:
+                  description: 'The auction already has bids. Redirect to the auction page with an error message.'
+                  value: '/auctions/{id}'
+        '403':
+          description: 'Forbidden. The authenticated user is not the owner of the auction or is blocked (BR12).'
+
+  /auctions/{id}/edit:
+    get:
+      operationId: R205
+      summary: 'R205: Edit Auction Form'
+      description: 'Show the form to edit an auction. Access: OWN'
+      tags:
+        - 'M02: Auctions'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: 'Ok. Show the Create / Edit Auction UI (UI05).'
+        '302':
+          description: 'Redirect if the auction can no longer be edited.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Failure:
+                  description: 'The auction already has bids (BR07). Redirect to the auction page with an error message.'
+                  value: '/auctions/{id}'
+        '403':
+          description: 'Forbidden. The authenticated user is not the owner of the auction or is blocked (BR12).'
+        '404':
+          description: 'Not found. The auction does not exist.'
+
+  /users/{id}/auctions:
+    get:
+      operationId: R208
+      summary: 'R208: View My Listings Dashboard'
+      description: 'Show all the auctions of the user, grouped by status (Draft, Active, Closed, Cancelled, Stopped). Access: OWN'
+      tags:
+        - 'M02: Auctions'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+        - in: query
+          name: status
+          description: 'Show only the auctions with this status.'
+          schema:
+            type: string
+            enum: ['Draft', 'Active', 'Closed', 'Cancelled', 'Stopped']
+          required: false
+      responses:
+        '200':
+          description: 'Ok. Show the listings dashboard section of the User Profile UI (UI09).'
+        '403':
+          description: 'Forbidden. The authenticated user is not the owner of the dashboard.'
+
+  /auctions/{id}/publish:
+    post:
+      operationId: R209
+      summary: 'R209: Publish Draft Auction'
+      description: 'Change a draft auction to Active. The auction must have at least one image (BR20) and a valid end date (BR08). Access: OWN'
+      tags:
+        - 'M02: Auctions'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Redirect after processing the publication.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Auction published. Redirect to the auction page with a success message.'
+                  value: '/auctions/{id}'
+                302Failure:
+                  description: 'The auction is not a draft or breaks BR08/BR20. Redirect to the auction page with an error message.'
+                  value: '/auctions/{id}'
+        '403':
+          description: 'Forbidden. The authenticated user is not the owner of the auction or is blocked (BR12).'
+        '404':
+          description: 'Not found. The auction does not exist.'
+
+  # ---------------------------------------------------------------
+  # M03: Bids
+  # ---------------------------------------------------------------
+
+  /api/auctions/{id}/bids:
+    post:
+      operationId: R301
+      summary: 'R301: Place Bid'
+      description: 'Place a bid on an active auction, using AJAX. The bid is inserted in a SERIALIZABLE transaction (TRAN02) and validated by the database triggers (BR02, BR03, BR05, BR08, BR13). With max_amount, the bid becomes a proxy bid (US36). Access: ACT'
+      tags:
+        - 'M03: Bids'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: integer
+                  minimum: 1
+                max_amount:
+                  type: integer
+                  minimum: 1
+                  description: 'Optional maximum for automatic proxy bidding (US36, BR21). When another user bids, the system raises this bid up to max_amount.'
+              required:
+                - amount
+      responses:
+        '201':
+          description: 'Created. Return the new bid and the updated auction state.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bid:
+                    $ref: '#/components/schemas/Bid'
+                  current_price:
+                    type: integer
+                  end_date:
+                    type: string
+                    format: date-time
+                    description: 'May have been extended by 30 minutes (BR13).'
+                  bid_count:
+                    type: integer
+                  balance:
+                    type: integer
+                    description: 'Available credit of the bidder after the hold.'
+        '401':
+          description: 'Unauthorized. The user is not authenticated.'
+        '403':
+          description: 'Forbidden. The user is the owner, an administrator or blocked (BR03, BR11, BR12).'
+        '404':
+          description: 'Not found. The auction does not exist.'
+        '409':
+          description: 'Conflict. A concurrent bid was accepted first; the client shows the new price and asks the user to try again.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: 'Unprocessable. The bid breaks a business rule (amount too low, auction not active, already the highest bidder, not enough credit).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    get:
+      operationId: R302
+      summary: 'R302: Get Auction Bidding History'
+      description: 'Return the bidding history of an auction, used to refresh the auction page with AJAX. Access: PUB'
+      tags:
+        - 'M03: Bids'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: 'Ok. Return the bids, newest first.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  current_price:
+                    type: integer
+                  end_date:
+                    type: string
+                    format: date-time
+                  bids:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Bid'
+        '404':
+          description: 'Not found. The auction does not exist.'
+
+  /users/{id}/bids:
+    get:
+      operationId: R303
+      summary: 'R303: View Own Bidding History'
+      description: 'Show the bids of the user and the state of each auction: winning, outbid, won or lost. Access: OWN'
+      tags:
+        - 'M03: Bids'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+          required: false
+      responses:
+        '200':
+          description: 'Ok. Show the bidding history section of the User Profile UI (UI09).'
+        '403':
+          description: 'Forbidden. The authenticated user is not the owner of the history.'
+
+  # ---------------------------------------------------------------
+  # M04: Search
+  # ---------------------------------------------------------------
+
+  /search:
+    get:
+      operationId: R401
+      summary: 'R401: Search Auctions Page'
+      description: 'Show the search results page. Uses exact title matching or PostgreSQL full-text search over title and description (IDX11), combined with filters (US06), advanced search fields (US58) and ordering (US07). Without q, it lists the auctions that match the filters. Access: PUB'
+      tags:
+        - 'M04: Search'
+      parameters:
+        - in: query
+          name: q
+          description: 'Search text.'
+          schema:
+            type: string
+          required: false
+        - in: query
+          name: exact
+          description: 'True for an exact title match; false (default) for full-text search.'
+          schema:
+            type: boolean
+          required: false
+        - in: query
+          name: category
+          description: 'Identifier of a category. Auctions of its subcategories are included.'
+          schema:
+            type: integer
+          required: false
+        - in: query
+          name: min_price
+          description: 'Minimum current price (starting price while there are no bids).'
+          schema:
+            type: integer
+            minimum: 0
+          required: false
+        - in: query
+          name: max_price
+          description: 'Maximum current price.'
+          schema:
+            type: integer
+            minimum: 0
+          required: false
+        - in: query
+          name: condition
+          schema:
+            type: string
+            enum: ['New', 'Used']
+          required: false
+        - in: query
+          name: status
+          description: 'Auction status. Defaults to Active. Draft, Stopped and Cancelled auctions are never shown.'
+          schema:
+            type: string
+            enum: ['Active', 'Closed']
+          required: false
+        - in: query
+          name: seller
+          description: 'Text matched against the name of the seller (advanced search, US58).'
+          schema:
+            type: string
+          required: false
+        - in: query
+          name: sort
+          description: 'Order of the results. relevance is only used when q is given; otherwise ending_soon is used.'
+          schema:
+            type: string
+            enum: ['relevance', 'price_asc', 'price_desc', 'ending_soon', 'newest']
+          required: false
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+          required: false
+      responses:
+        '200':
+          description: 'Ok. Show the Search Results UI (UI02).'
+
+  /api/auctions:
+    get:
+      operationId: R402
+      summary: 'R402: Search Auctions API'
+      description: 'Search auctions (Active by default, or Closed) with the same filters and sort as R401 and return the results as JSON, used to update the search results with AJAX while the user types. Access: PUB'
+      tags:
+        - 'M04: Search'
+      parameters:
+        - in: query
+          name: q
+          description: 'Search text.'
+          schema:
+            type: string
+          required: true
+        - in: query
+          name: exact
+          description: 'True for an exact title match; false (default) for full-text search ranked with ts_rank.'
+          schema:
+            type: boolean
+          required: false
+        - in: query
+          name: category
+          description: 'Identifier of a category. Auctions of its subcategories are included.'
+          schema:
+            type: integer
+          required: false
+        - in: query
+          name: min_price
+          description: 'Minimum current price (starting price while there are no bids).'
+          schema:
+            type: integer
+            minimum: 0
+          required: false
+        - in: query
+          name: max_price
+          description: 'Maximum current price.'
+          schema:
+            type: integer
+            minimum: 0
+          required: false
+        - in: query
+          name: condition
+          schema:
+            type: string
+            enum: ['New', 'Used']
+          required: false
+        - in: query
+          name: status
+          description: 'Auction status. Defaults to Active. Draft, Stopped and Cancelled auctions are never shown.'
+          schema:
+            type: string
+            enum: ['Active', 'Closed']
+          required: false
+        - in: query
+          name: seller
+          description: 'Text matched against the name of the seller (advanced search, US58).'
+          schema:
+            type: string
+          required: false
+        - in: query
+          name: sort
+          description: 'Order of the results. relevance is only used when q is given; otherwise ending_soon is used.'
+          schema:
+            type: string
+            enum: ['relevance', 'price_asc', 'price_desc', 'ending_soon', 'newest']
+          required: false
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+          required: false
+      responses:
+        '200':
+          description: 'Ok. Return the matching auctions.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  per_page:
+                    type: integer
+                  auctions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuctionSummary'
+        '422':
+          description: 'Unprocessable. The search text is missing or a filter is invalid (for example, max_price below min_price).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /categories/{id}:
+    get:
+      operationId: R403
+      summary: 'R403: Browse Category'
+      description: 'Show a category with its subcategories and its active auctions, including those of the subcategories. Accepts the same filters and sort as R401. Access: PUB'
+      tags:
+        - 'M04: Search'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+        - in: query
+          name: sort
+          schema:
+            type: string
+            enum: ['price_asc', 'price_desc', 'ending_soon', 'newest']
+          required: false
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+          required: false
+      responses:
+        '200':
+          description: 'Ok. Show the Category UI.'
+        '404':
+          description: 'Not found. The category does not exist.'
+
+  # ---------------------------------------------------------------
+  # M05: User Administration
+  # ---------------------------------------------------------------
+
+  /admin:
+    get:
+      operationId: R501
+      summary: 'R501: View Admin Dashboard'
+      description: 'Show the entry page of the administration area. Access: ADM'
+      tags:
+        - 'M05: User Administration'
+      responses:
+        '200':
+          description: 'Ok. Show the Admin Dashboard UI (UI12).'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+
+  /admin/users:
+    get:
+      operationId: R502
+      summary: 'R502: Search Users'
+      description: 'List the user accounts, optionally filtered by name or email and by status. Access: ADM'
+      tags:
+        - 'M05: User Administration'
+      parameters:
+        - in: query
+          name: search
+          description: 'Text matched against the name or the email.'
+          schema:
+            type: string
+          required: false
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: ['active', 'blocked', 'deleted']
+          required: false
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+          required: false
+      responses:
+        '200':
+          description: 'Ok. Show the User Management UI (UI13).'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+    post:
+      operationId: R504
+      summary: 'R504: Create User Account Action'
+      description: 'Process the new user account form submission. Access: ADM'
+      tags:
+        - 'M05: User Administration'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                password_confirmation:
+                  type: string
+                  format: password
+                balance:
+                  type: integer
+                  minimum: 0
+                  description: 'Initial credit, for test accounts. Defaults to 0.'
+              required:
+                - name
+                - email
+                - password
+                - password_confirmation
+      responses:
+        '302':
+          description: 'Redirect after processing the new account.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Successful creation. Redirect to the new user details with a success message.'
+                  value: '/admin/users/{id}'
+                302Failure:
+                  description: 'Failed validation. Redirect to the create user form with error messages.'
+                  value: '/admin/users/create'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+
+  /admin/users/create:
+    get:
+      operationId: R503
+      summary: 'R503: Create User Account Form'
+      description: 'Show the form to create a user account. Access: ADM'
+      tags:
+        - 'M05: User Administration'
+      responses:
+        '200':
+          description: 'Ok. Show the create user form of the User Management UI (UI13).'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+
+  /admin/users/{id}:
+    get:
+      operationId: R505
+      summary: 'R505: View User Details'
+      description: 'Show all the details of a user account, including email, balance, status and auctions. Access: ADM'
+      tags:
+        - 'M05: User Administration'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: 'Ok. Show the user details of the User Management UI (UI13).'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+        '404':
+          description: 'Not found. The user does not exist.'
+    put:
+      operationId: R507
+      summary: 'R507: Edit User Account Action'
+      description: 'Process the edit user account form submission. Sent as POST with the _method=PUT field. Access: ADM'
+      tags:
+        - 'M05: User Administration'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                bio:
+                  type: string
+                password:
+                  type: string
+                  format: password
+                  description: 'New password. Leave empty to keep the current one.'
+                password_confirmation:
+                  type: string
+                  format: password
+              required:
+                - name
+                - email
+      responses:
+        '302':
+          description: 'Redirect after processing the account changes.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Successful update. Redirect to the user details with a success message.'
+                  value: '/admin/users/{id}'
+                302Failure:
+                  description: 'Failed validation. Redirect to the edit user form with error messages.'
+                  value: '/admin/users/{id}/edit'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+
+    delete:
+      operationId: R1003
+      summary: 'R1003: Delete User Account'
+      description: 'An administrator deletes (anonymizes) a user account, with the same rules as R115 (BR09). Sent as POST with the _method=DELETE field. Access: ADM'
+      tags:
+        - 'M10: Moderation and Categories'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Redirect after processing the deletion.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Account deleted. Redirect to the user list with a success message.'
+                  value: '/admin/users'
+                302Failure:
+                  description: 'BR09 prevents the deletion. Redirect to the user details with an error message.'
+                  value: '/admin/users/{id}'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+        '404':
+          description: 'Not found. The user does not exist or was already deleted.'
+
+  /admin/users/{id}/edit:
+    get:
+      operationId: R506
+      summary: 'R506: Edit User Account Form'
+      description: 'Show the form to edit a user account. Access: ADM'
+      tags:
+        - 'M05: User Administration'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: 'Ok. Show the edit user form of the User Management UI (UI13).'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+        '404':
+          description: 'Not found. The user does not exist.'
+
+  # ---------------------------------------------------------------
+  # M06: Static Pages
+  # ---------------------------------------------------------------
+
+  /about:
+    get:
+      operationId: R601
+      summary: 'R601: About Us'
+      description: 'Show the About Us page. Access: PUB'
+      tags:
+        - 'M06: Static Pages'
+      responses:
+        '200':
+          description: 'Ok. Show the About Us UI.'
+
+  /features:
+    get:
+      operationId: R602
+      summary: 'R602: Main Features'
+      description: 'Show the page with the main features of the platform. Access: PUB'
+      tags:
+        - 'M06: Static Pages'
+      responses:
+        '200':
+          description: 'Ok. Show the Main Features UI.'
+
+  /faq:
+    get:
+      operationId: R603
+      summary: 'R603: FAQ'
+      description: 'Show the frequently asked questions. Access: PUB'
+      tags:
+        - 'M06: Static Pages'
+      responses:
+        '200':
+          description: 'Ok. Show the FAQ UI.'
+
+  /contacts:
+    get:
+      operationId: R604
+      summary: 'R604: Contact Us'
+      description: 'Show the contacts of the platform. Access: PUB'
+      tags:
+        - 'M06: Static Pages'
+      responses:
+        '200':
+          description: 'Ok. Show the Contact Us UI.'
+
+  /terms:
+    get:
+      operationId: R605
+      summary: 'R605: Terms of Service'
+      description: 'Show the terms of service. Access: PUB'
+      tags:
+        - 'M06: Static Pages'
+      responses:
+        '200':
+          description: 'Ok. Show the Terms of Service UI (UI20).'
+
+  # ---------------------------------------------------------------
+  # M07: Notifications
+  # ---------------------------------------------------------------
+
+  /notifications:
+    get:
+      operationId: R701
+      summary: 'R701: View Notifications'
+      description: 'Show the notifications of the authenticated user, newest first (IDX on recipient and date). Access: USR'
+      tags:
+        - 'M07: Notifications'
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+          required: false
+      responses:
+        '200':
+          description: 'Ok. Show the Notifications UI.'
+        '302':
+          description: 'Redirect if the user is not authenticated.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Failure:
+                  description: 'Not authenticated. Redirect to the login form.'
+                  value: '/login'
+
+  /api/notifications/unread:
+    get:
+      operationId: R702
+      summary: 'R702: Count Unread Notifications'
+      description: 'Return the number of unread notifications, polled with AJAX every 20 to 30 seconds to update the header. Access: USR'
+      tags:
+        - 'M07: Notifications'
+      responses:
+        '200':
+          description: 'Ok. Return the unread count.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+        '401':
+          description: 'Unauthorized. The user is not authenticated.'
+
+  /api/notifications/{id}:
+    patch:
+      operationId: R703
+      summary: 'R703: Mark Notification as Read'
+      description: 'Mark one notification as read, using AJAX. Access: OWN (recipient)'
+      tags:
+        - 'M07: Notifications'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: 'Ok. Return the new unread count.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+        '401':
+          description: 'Unauthorized. The user is not authenticated.'
+        '403':
+          description: 'Forbidden. The user is not the recipient of the notification.'
+        '404':
+          description: 'Not found. The notification does not exist.'
+
+  /api/notifications:
+    patch:
+      operationId: R704
+      summary: 'R704: Mark All Notifications as Read'
+      description: 'Mark all the notifications of the user as read, using AJAX. Access: USR'
+      tags:
+        - 'M07: Notifications'
+      responses:
+        '200':
+          description: 'Ok. Return the new unread count (0).'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+        '401':
+          description: 'Unauthorized. The user is not authenticated.'
+
+  # ---------------------------------------------------------------
+  # M08: Credit, Watchlist and Escrow
+  # ---------------------------------------------------------------
+
+  /credits:
+    get:
+      operationId: R801
+      summary: 'R801: View Credit'
+      description: 'Show the balance and the credit transactions of the user, with the form to add credit. Access: USR'
+      tags:
+        - 'M08: Credit, Watchlist and Escrow'
+      responses:
+        '200':
+          description: 'Ok. Show the Credit UI.'
+        '302':
+          description: 'Redirect if the user is not authenticated.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Failure:
+                  description: 'Not authenticated. Redirect to the login form.'
+                  value: '/login'
+    post:
+      operationId: R802
+      summary: 'R802: Add Credit'
+      description: 'Add credit to the account. Creates a credit_transaction of type Deposit and the trigger updates the balance (BR15, BR16). Access: USR'
+      tags:
+        - 'M08: Credit, Watchlist and Escrow'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: integer
+                  minimum: 1
+              required:
+                - amount
+      responses:
+        '302':
+          description: 'Redirect after processing the deposit.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Credit added. Redirect to the credit page with a success message.'
+                  value: '/credits'
+                302Failure:
+                  description: 'Invalid amount. Redirect to the credit page with an error message.'
+                  value: '/credits'
+
+  /watchlist:
+    get:
+      operationId: R803
+      summary: 'R803: View Followed Auctions'
+      description: 'Show the auctions the user follows. Access: USR'
+      tags:
+        - 'M08: Credit, Watchlist and Escrow'
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+          required: false
+      responses:
+        '200':
+          description: 'Ok. Show the Watchlist UI.'
+        '302':
+          description: 'Redirect if the user is not authenticated.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Failure:
+                  description: 'Not authenticated. Redirect to the login form.'
+                  value: '/login'
+
+  /api/auctions/{id}/watch:
+    post:
+      operationId: R804
+      summary: 'R804: Follow Auction'
+      description: 'Add the auction to the watchlist of the user, using AJAX. Access: USR'
+      tags:
+        - 'M08: Credit, Watchlist and Escrow'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '201':
+          description: 'Created. The auction is followed.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  following:
+                    type: boolean
+                    example: true
+        '401':
+          description: 'Unauthorized. The user is not authenticated.'
+        
+        '403':
+          description: 'Forbidden. The user is the owner of the auction.'
+ 
+        '404':
+          description: 'Not found. The auction does not exist.'
+    delete:
+      operationId: R805
+      summary: 'R805: Unfollow Auction'
+      description: 'Remove the auction from the watchlist of the user, using AJAX. Access: USR'
+      tags:
+        - 'M08: Credit, Watchlist and Escrow'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: 'Ok. The auction is no longer followed.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  following:
+                    type: boolean
+                    example: false
+        '401':
+          description: 'Unauthorized. The user is not authenticated.'
+        '404':
+          description: 'Not found. The auction does not exist.'
+
+  /auctions/{id}/escrow/confirm:
+    post:
+      operationId: R806
+      summary: 'R806: Confirm Item Receipt'
+      description: 'The winner confirms that the item arrived. The escrow changes from Held to Released and the amount is paid to the seller (BR14). Access: OWN (winner of the auction)'
+      tags:
+        - 'M08: Credit, Watchlist and Escrow'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Redirect after processing the confirmation.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Receipt confirmed. Redirect to the auction page with a success message.'
+                  value: '/auctions/{id}'
+                302Failure:
+                  description: 'The escrow is not Held. Redirect to the auction page with an error message.'
+                  value: '/auctions/{id}'
+        '403':
+          description: 'Forbidden. The authenticated user is not the winner of the auction.'
+        '404':
+          description: 'Not found. The auction does not exist or has no escrow.'
+
+  # ---------------------------------------------------------------
+  # M09: Ratings, Questions and Reports
+  # ---------------------------------------------------------------
+
+  /auctions/{id}/ratings:
+    post:
+      operationId: R901
+      summary: 'R901: Rate Seller'
+      description: 'The winner of a closed auction rates the seller, once per auction (BR03, BR10). Access: OWN (winner of the auction)'
+      tags:
+        - 'M09: Ratings, Questions and Reports'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                score:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                comment:
+                  type: string
+              required:
+                - score
+                - comment
+      responses:
+        '302':
+          description: 'Redirect after processing the rating.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Rating saved. Redirect to the auction page with a success message.'
+                  value: '/auctions/{id}'
+                302Failure:
+                  description: 'Failed validation or the auction was already rated. Redirect to the auction page with error messages.'
+                  value: '/auctions/{id}'
+        '403':
+          description: 'Forbidden. The authenticated user is not the winner, or is blocked (BR10, BR12).'
+
+  /api/auctions/{id}/questions:
+    post:
+      operationId: R902
+      summary: 'R902: Ask Question'
+      description: 'Ask the seller a public question on the auction page, using AJAX. The owner cannot ask on their own auction (BR18) and blocked users cannot ask (BR12). Access: ACT'
+      tags:
+        - 'M09: Ratings, Questions and Reports'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                question_text:
+                  type: string
+                  maxLength: 1000
+              required:
+                - question_text
+      responses:
+        '201':
+          description: 'Created. Return the new question.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+        '401':
+          description: 'Unauthorized. The user is not authenticated.'
+        '403':
+          description: 'Forbidden. The user is the owner of the auction, an administrator or blocked (BR11, BR12, BR18).'
+        '404':
+          description: 'Not found. The auction does not exist.'
+        '422':
+          description: 'Unprocessable. The question text is missing or too long.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/questions/{id}/answer:
+    put:
+      operationId: R903
+      summary: 'R903: Answer Question'
+      description: 'The owner of the auction answers a question (or edits the answer), using AJAX (BR18). Access: OWN'
+      tags:
+        - 'M09: Ratings, Questions and Reports'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                answer_text:
+                  type: string
+                  maxLength: 1000
+              required:
+                - answer_text
+      responses:
+        '200':
+          description: 'Ok. Return the answered question.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+        '401':
+          description: 'Unauthorized. The user is not authenticated.'
+        '403':
+          description: 'Forbidden. The user is not the owner of the auction or is blocked (BR12, BR18).'
+        '404':
+          description: 'Not found. The question does not exist.'
+        '422':
+          description: 'Unprocessable. The answer text is missing or too long.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auctions/{id}/reports:
+    post:
+      operationId: R904
+      summary: 'R904: Report Auction'
+      description: 'Report an auction to the administrators. The report starts as Pending (BR19). The owner cannot report their own auction (BR03). Access: USR'
+      tags:
+        - 'M09: Ratings, Questions and Reports'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReportForm'
+      responses:
+        '302':
+          description: 'Redirect after processing the report.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Report sent. Redirect to the auction page with a success message.'
+                  value: '/auctions/{id}'
+                302Failure:
+                  description: 'Failed validation. Redirect to the auction page with error messages.'
+                  value: '/auctions/{id}'
+        '403':
+          description: 'Forbidden. The user is the owner of the auction (BR03).'
+
+  /users/{id}/reports:
+    post:
+      operationId: R905
+      summary: 'R905: Report User'
+      description: 'Report a user to the administrators. The report starts as Pending (BR19). A user cannot report themselves (BR03). Access: USR'
+      tags:
+        - 'M09: Ratings, Questions and Reports'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReportForm'
+      responses:
+        '302':
+          description: 'Redirect after processing the report.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Report sent. Redirect to the user profile with a success message.'
+                  value: '/users/{id}'
+                302Failure:
+                  description: 'Failed validation. Redirect to the user profile with error messages.'
+                  value: '/users/{id}'
+        '403':
+          description: 'Forbidden. The user is reporting themselves (BR03).'
+
+  # ---------------------------------------------------------------
+  # M10: Moderation and Categories
+  # ---------------------------------------------------------------
+
+  /admin/users/{id}/block:
+    post:
+      operationId: R1001
+      summary: 'R1001: Block User'
+      description: 'Block a user account, with a reason and an optional end date. While blocked, the user cannot publish auctions, bid, rate, ask or answer questions (BR12). Access: ADM'
+      tags:
+        - 'M10: Moderation and Categories'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                unblock_date:
+                  type: string
+                  format: date-time
+                  description: 'End of the block. Empty means the block has no end date.'
+              required:
+                - reason
+      responses:
+        '302':
+          description: 'Redirect after processing the block.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'User blocked. Redirect to the user details with a success message.'
+                  value: '/admin/users/{id}'
+                302Failure:
+                  description: 'Failed validation or the user is already blocked. Redirect to the user details with error messages.'
+                  value: '/admin/users/{id}'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+        '404':
+          description: 'Not found. The user does not exist or was deleted.'
+    delete:
+      operationId: R1002
+      summary: 'R1002: Unblock User'
+      description: 'End the active block of a user (unblock_date = now). Sent as POST with the _method=DELETE field. Access: ADM'
+      tags:
+        - 'M10: Moderation and Categories'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Redirect after processing the unblock.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'User unblocked. Redirect to the user details with a success message.'
+                  value: '/admin/users/{id}'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+        '404':
+          description: 'Not found. The user does not exist or has no active block.'
+
+  /admin/auctions:
+    get:
+      operationId: R1004
+      summary: 'R1004: List Auctions for Moderation'
+      description: 'List the auctions in the administration area, filtered by text and status. Access: ADM'
+      tags:
+        - 'M10: Moderation and Categories'
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+          required: false
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: ['Draft', 'Active', 'Closed', 'Cancelled', 'Stopped']
+          required: false
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+          required: false
+      responses:
+        '200':
+          description: 'Ok. Show the auction moderation UI.'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+
+  /admin/auctions/{id}/stop:
+    post:
+      operationId: R1005
+      summary: 'R1005: Stop Auction'
+      description: 'Stop an active auction (status Stopped, stopped_by = the administrator). The trigger releases the held credit of the highest bidder and notifies the participants (BR05, BR06, BR17). Access: ADM'
+      tags:
+        - 'M10: Moderation and Categories'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Redirect after processing the stop.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Auction stopped. Redirect to the moderation list with a success message.'
+                  value: '/admin/auctions'
+                302Failure:
+                  description: 'The auction is not active. Redirect to the moderation list with an error message.'
+                  value: '/admin/auctions'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+        '404':
+          description: 'Not found. The auction does not exist.'
+
+  /admin/reports:
+    get:
+      operationId: R1006
+      summary: 'R1006: List Reports'
+      description: 'List the user and auction reports, filtered by status. Access: ADM'
+      tags:
+        - 'M10: Moderation and Categories'
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: ['Pending', 'Resolved', 'Dismissed']
+          required: false
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+          required: false
+      responses:
+        '200':
+          description: 'Ok. Show the reports UI.'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+
+  /admin/reports/{id}:
+    patch:
+      operationId: R1007
+      summary: 'R1007: Handle Report'
+      description: 'Resolve or dismiss a pending report; the administrator is recorded as handler (BR19). Sent as POST with the _method=PATCH field. Access: ADM'
+      tags:
+        - 'M10: Moderation and Categories'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: ['Resolved', 'Dismissed']
+              required:
+                - status
+      responses:
+        '302':
+          description: 'Redirect after processing the report.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Report handled. Redirect to the reports list with a success message.'
+                  value: '/admin/reports'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+        '404':
+          description: 'Not found. The report does not exist.'
+
+  /admin/escrows/{id}:
+    patch:
+      operationId: R1008
+      summary: 'R1008: Resolve Escrow Dispute'
+      description: 'Resolve a disputed escrow by releasing the amount to the seller or refunding the winner; the administrator is recorded as resolver (BR14). Sent as POST with the _method=PATCH field. Access: ADM'
+      tags:
+        - 'M10: Moderation and Categories'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: ['Released', 'Refunded']
+              required:
+                - status
+      responses:
+        '302':
+          description: 'Redirect after processing the dispute.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Dispute resolved. Redirect to the reports list with a success message.'
+                  value: '/admin/reports'
+                302Failure:
+                  description: 'The escrow is not disputed. Redirect to the reports list with an error message.'
+                  value: '/admin/reports'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+        '404':
+          description: 'Not found. The escrow does not exist.'
+
+  /admin/categories:
+    get:
+      operationId: R1009
+      summary: 'R1009: List Categories'
+      description: 'List the categories and subcategories, with the form to create a new one. Access: ADM'
+      tags:
+        - 'M10: Moderation and Categories'
+      responses:
+        '200':
+          description: 'Ok. Show the category management UI.'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+    post:
+      operationId: R1010
+      summary: 'R1010: Create Category'
+      description: 'Create a category or a subcategory. Access: ADM'
+      tags:
+        - 'M10: Moderation and Categories'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CategoryForm'
+      responses:
+        '302':
+          description: 'Redirect after processing the new category.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Category created. Redirect to the category list with a success message.'
+                  value: '/admin/categories'
+                302Failure:
+                  description: 'Failed validation (e.g., name already in use). Redirect to the category list with error messages.'
+                  value: '/admin/categories'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+
+  /admin/categories/{id}:
+    put:
+      operationId: R1011
+      summary: 'R1011: Edit Category'
+      description: 'Change the name, description or parent of a category. A category cannot be its own parent or descendant. Sent as POST with the _method=PUT field. Access: ADM'
+      tags:
+        - 'M10: Moderation and Categories'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CategoryForm'
+      responses:
+        '302':
+          description: 'Redirect after processing the changes.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Category updated. Redirect to the category list with a success message.'
+                  value: '/admin/categories'
+                302Failure:
+                  description: 'Failed validation. Redirect to the category list with error messages.'
+                  value: '/admin/categories'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+        '404':
+          description: 'Not found. The category does not exist.'
+    delete:
+      operationId: R1012
+      summary: 'R1012: Delete Category'
+      description: 'Delete a category. Not possible while auctions belong to it. Its subcategories become top-level categories. Sent as POST with the _method=DELETE field. Access: ADM'
+      tags:
+        - 'M10: Moderation and Categories'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Redirect after processing the deletion.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: 'Category deleted. Redirect to the category list with a success message.'
+                  value: '/admin/categories'
+                302Failure:
+                  description: 'The category still has auctions. Redirect to the category list with an error message.'
+                  value: '/admin/categories'
+        '403':
+          description: 'Forbidden. The user is not an administrator.'
+        '404':
+          description: 'Not found. The category does not exist.'
+
+components:
+  schemas:
+    Bid:
+      type: object
+      properties:
+        id:
+          type: integer
+        amount:
+          type: integer
+        timestamp:
+          type: string
+          format: date-time
+        bidder:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+    AuctionSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        current_price:
+          type: integer
+          description: 'Starting price while there are no bids.'
+        end_date:
+          type: string
+          format: date-time
+        category:
+          type: string
+        image:
+          type: string
+          description: 'Path of the first image.'
+        bid_count:
+          type: integer
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+    Question:
+      type: object
+      properties:
+        id:
+          type: integer
+        question_text:
+          type: string
+        answer_text:
+          type: string
+          nullable: true
+        question_date:
+          type: string
+          format: date-time
+        answer_date:
+          type: string
+          format: date-time
+          nullable: true
+        asker:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+    ReportForm:
+      type: object
+      properties:
+        reason:
+          type: string
+        description:
+          type: string
+      required:
+        - reason
+    CategoryForm:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        id_parent:
+          type: integer
+          description: 'Parent category. Empty for a top-level category.'
+      required:
+        - name
